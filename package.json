@@ -1,0 +1,18 @@
+{
+  "name": "ronin-axie-lookup",
+  "version": "1.0.0",
+  "description": "Paste Ronin addresses to look up their Axie IDs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}

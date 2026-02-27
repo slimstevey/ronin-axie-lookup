@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ronin → Axie ID Lookup</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0f1117;
+      color: #e1e4ea;
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1a1d2e 0%, #252840 100%);
+      border-bottom: 1px solid #2d3148;
+      padding: 24px 0;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #f0f2f8;
+      letter-spacing: -0.02em;
+    }
+
+    .header h1 span {
+      color: #6c7aff;
+    }
+
+    .header p {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      color: #7a7f9a;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    .card {
+      background: #181b28;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6c7aff;
+      margin-bottom: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: #12141f;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      color: #c8cce0;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 0.85rem;
+      padding: 12px;
+      resize: vertical;
+      transition: border-color 0.2s;
+      line-height: 1.6;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #6c7aff;
+    }
+
+    textarea::placeholder {
+      color: #3d4260;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #6c7aff;
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #5a68e6;
+    }
+
+    .btn-secondary {
+      background: #252840;
+      color: #c8cce0;
+      border: 1px solid #2d3148;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #2d3148;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: #ff6b7a;
+      border: 1px solid #3a2030;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #2a1525;
+    }
+
+    .status-bar {
+      margin-top: 16px;
+      padding: 10px 14px;
+      background: #12141f;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: #7a7f9a;
+      display: none;
+    }
+
+    .status-bar.visible {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #2d3148;
+      border-top-color: #6c7aff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 4px;
+      background: #2d3148;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .progress-bar-container.visible {
+      display: block;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #6c7aff, #a78bfa);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .results-card {
+      display: none;
+    }
+
+    .results-card.visible {
+      display: block;
+    }
+
+    .results-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .results-summary .count {
+      font-size: 0.85rem;
+      color: #7a7f9a;
+    }
+
+    .results-summary .count strong {
+      color: #e1e4ea;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #12141f;
+      color: #7a7f9a;
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #2d3148;
+    }
+
+    thead th:first-child {
+      border-radius: 8px 0 0 0;
+    }
+
+    thead th:last-child {
+      border-radius: 0 8px 0 0;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #1e2136;
+      vertical-align: top;
+      word-break: break-all;
+    }
+
+    tbody tr:hover {
+      background: #1c1f30;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .addr-cell {
+      color: #a0a6c4;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      max-width: 360px;
+    }
+
+    .ids-cell {
+      color: #c8cce0;
+    }
+
+    .ids-cell.error-cell {
+      color: #ff6b7a;
+      font-weight: 600;
+    }
+
+    .ids-cell.empty-cell {
+      color: #4a4f6a;
+      font-style: italic;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #252840;
+      border: 1px solid #3d4260;
+      color: #e1e4ea;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 16px 12px;
+      }
+      .actions {
+        flex-direction: column;
+      }
+      .btn {
+        justify-content: center;
+      }
+      .addr-cell {
+        max-width: 150px;
+        font-size: 0.72rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Ronin <span>→</span> Axie IDs</h1>
+    <p>Paste Ronin addresses to look up their Axie IDs</p>
+  </div>
+
+  <div class="container">
+
+    <div class="card">
+      <div class="card-title">Input</div>
+      <textarea id="input" placeholder="ronin:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&#10;ronin:yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy&#10;ronin:zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"></textarea>
+
+      <div class="status-bar" id="statusBar">
+        <div class="spinner" id="spinner"></div>
+        <span id="statusText"></span>
+      </div>
+
+      <div class="progress-bar-container" id="progressContainer">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div class="actions" style="margin-top: 14px;">
+        <button class="btn btn-primary" id="fetchBtn">Fetch Axie IDs</button>
+        <button class="btn btn-secondary" id="copyBtn" disabled>Copy Results</button>
+        <button class="btn btn-secondary" id="copyIdsBtn" disabled>Copy IDs Only</button>
+        <button class="btn btn-danger" id="clearBtn">Clear</button>
+      </div>
+    </div>
+
+    <div class="card results-card" id="resultsCard">
+      <div class="results-summary">
+        <div class="card-title" style="margin-bottom:0;">Results</div>
+        <div class="count" id="resultCount"></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Ronin Address</th>
+            <th>Axie IDs</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const inputEl = document.getElementById("input");
+    const fetchBtn = document.getElementById("fetchBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const copyIdsBtn = document.getElementById("copyIdsBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusBar = document.getElementById("statusBar");
+    const statusText = document.getElementById("statusText");
+    const spinnerEl = document.getElementById("spinner");
+    const progressContainer = document.getElementById("progressContainer");
+    const progressBar = document.getElementById("progressBar");
+    const resultsCard = document.getElementById("resultsCard");
+    const resultsBody = document.getElementById("resultsBody");
+    const resultCount = document.getElementById("resultCount");
+    const toastEl = document.getElementById("toast");
+
+    let toastTimeout = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toastEl.classList.remove("show"), 2500);
+    }
+
+    function setStatus(msg, loading) {
+      statusBar.classList.add("visible");
+      statusText.textContent = msg;
+      spinnerEl.style.display = loading ? "block" : "none";
+    }
+
+    function hideStatus() {
+      statusBar.classList.remove("visible");
+    }
+
+    function setProgress(pct) {
+      if (pct < 0) {
+        progressContainer.classList.remove("visible");
+        return;
+      }
+      progressContainer.classList.add("visible");
+      progressBar.style.width = pct + "%";
+    }
+
+    fetchBtn.addEventListener("click", () => {
+      const raw = inputEl.value || "";
+      const addresses = raw
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(line => line.length > 0);
+
+      if (addresses.length === 0) {
+        showToast("Paste at least one Ronin address.");
+        return;
+      }
+
+      runLookup(addresses);
+    });
+
+    copyBtn.addEventListener("click", () => {
+      const lines = [];
+      const rows = resultsBody.querySelectorAll("tr");
+      rows.forEach(row => {
+        const addr = row.cells[0].textContent.trim();
+        const ids = row.cells[1].textContent.trim();
+        lines.push(addr + " | " + ids);
+      });
+      const text = lines.join("\n");
+      if (!text) return;
+
+      navigator.clipboard.writeText(text).then(
+        () => showToast("Copied results to clipboard."),
+        () => showToast("Failed to copy.")
+      );
+    });
+
+    copyIdsBtn.addEventListener("click", () => {
+      const ids = [];
+      const rows = resultsBody.querySelectorAll("tr");
+      rows.forEach(row => {
+        const idsText = row.cells[1].textContent.trim();
+        if (!idsText || idsText.startsWith("ERROR") || idsText === "(no Axies found)") return;
+        idsText.split(",").forEach(id => {
+          const trimmed = id.trim();
+          if (trimmed) ids.push(trimmed);
+        });
+      });
+
+      const text = ids.join("\n");
+      if (!text) return;
+
+      navigator.clipboard.writeText(text).then(
+        () => showToast("Copied " + ids.length + " Axie ID(s) to clipboard."),
+        () => showToast("Failed to copy.")
+      );
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inputEl.value = "";
+      resultsBody.innerHTML = "";
+      resultsCard.classList.remove("visible");
+      copyBtn.disabled = true;
+      copyIdsBtn.disabled = true;
+      hideStatus();
+      setProgress(-1);
+    });
+
+    async function runLookup(addresses) {
+      fetchBtn.disabled = true;
+      copyBtn.disabled = true;
+      copyIdsBtn.disabled = true;
+      resultsBody.innerHTML = "";
+      resultsCard.classList.remove("visible");
+      setStatus("Sending " + addresses.length + " address(es) to server...", true);
+      setProgress(10);
+
+      try {
+        const res = await fetch("/api/axies", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ addresses }),
+        });
+
+        setProgress(80);
+
+        if (!res.ok) {
+          throw new Error("Backend error: HTTP " + res.status);
+        }
+
+        const data = await res.json();
+        const results = data.results || [];
+
+        setProgress(95);
+
+        let totalIds = 0;
+        resultsBody.innerHTML = "";
+        for (const item of results) {
+          addResultRow(item.address, item.axieIds || [], item.error);
+          totalIds += (item.axieIds || []).length;
+        }
+
+        resultsCard.classList.add("visible");
+        const hasRows = resultsBody.children.length > 0;
+        copyBtn.disabled = !hasRows;
+        copyIdsBtn.disabled = !hasRows;
+        resultCount.innerHTML = "<strong>" + results.length + "</strong> address(es), <strong>" + totalIds + "</strong> Axie(s) found";
+
+        setProgress(100);
+        setStatus("Done. Processed " + results.length + " address(es).", false);
+        setTimeout(() => setProgress(-1), 600);
+      } catch (err) {
+        console.error(err);
+        setStatus("ERROR: " + (err.message || String(err)), false);
+        setProgress(-1);
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    }
+
+    function addResultRow(address, axieIds, error) {
+      const tr = document.createElement("tr");
+
+      const tdAddr = document.createElement("td");
+      tdAddr.className = "addr-cell";
+      tdAddr.textContent = address;
+      tr.appendChild(tdAddr);
+
+      const tdIds = document.createElement("td");
+      tdIds.className = "ids-cell";
+      if (error) {
+        tdIds.textContent = "ERROR: " + error;
+        tdIds.classList.add("error-cell");
+      } else if (!axieIds || axieIds.length === 0) {
+        tdIds.textContent = "(no Axies found)";
+        tdIds.classList.add("empty-cell");
+      } else {
+        tdIds.textContent = axieIds.join(", ");
+      }
+      tr.appendChild(tdIds);
+
+      resultsBody.appendChild(tr);
+    }
+  </script>
+</body>
+</html>
